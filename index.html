@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>委託畫冊與帳目 | Commission Archive</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-white: #FFFFFF;
+      --bg-cream: #F7F4EE;
+      --bg-cream-deep: #EFEAE1;
+      --ink: #2C221E;
+      --ink-muted: #7A6B60;
+      --accent: #4A3728;
+      --border: #DED6C8;
+    }
+
+    * { box-sizing: border-box; border-radius: 0 !important; }
+
+    body {
+      margin: 0;
+      background: var(--bg-white);
+      color: var(--ink);
+      font-family: "Noto Sans TC", sans-serif;
+      line-height: 1.65;
+    }
+
+    .serif { font-family: "Noto Serif TC", serif; }
+
+    header {
+      background: var(--bg-cream);
+      border-bottom: 1px solid var(--border);
+      padding: 28px 24px;
+    }
+
+    .wrap { max-width: 1120px; margin: 0 auto; }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+    }
+
+    h1 { margin: 0; font-size: 1.75rem; font-weight: 600; letter-spacing: 0.06em; }
+    .subtitle { margin: 4px 0 0; color: var(--ink-muted); font-size: 0.9rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: 0.9rem;
+      color: var(--ink);
+    }
+
+    button {
+      border: 1px solid var(--accent);
+      background: var(--bg-white);
+      padding: 9px 14px;
+      cursor: pointer;
+    }
+    button:hover { background: var(--bg-cream-deep); }
+    button.primary { background: var(--accent); color: #FFFFFF; }
+    button.ghost { border-color: var(--border); color: var(--ink-muted); }
+
+    .status-bar {
+      background: var(--bg-cream-deep);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 24px;
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      border-bottom: 1px solid var(--border);
+    }
+
+    .stat { padding: 18px 24px; border-right: 1px solid var(--border); }
+    .stat:last-child { border-right: none; }
+    .stat-label { font-size: 0.8rem; color: var(--ink-muted); }
+    .stat-value { font-size: 1.45rem; font-weight: 600; margin-top: 4px; }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 18px 24px;
+      background: var(--bg-cream);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tabs, .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .tab.active { background: var(--accent); color: #FFFFFF; border-color: var(--accent); }
+
+    main { padding: 28px 24px 64px; }
+    .group-section { margin-bottom: 40px; }
+
+    .group-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 1px solid var(--accent);
+      padding-bottom: 8px;
+      margin-bottom: 18px;
+      gap: 12px;
+    }
+
+    .group-title { margin: 0; font-size: 1.2rem; font-weight: 600; }
+    .group-meta { color: var(--ink-muted); font-size: 0.9rem; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px; }
+    .card { border: 1px solid var(--border); background: var(--bg-white); display: flex; flex-direction: column; }
+
+    .thumb-wrap {
+      aspect-ratio: 4 / 3;
+      background: var(--bg-cream);
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .card-body { padding: 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .card-title { font-weight: 600; font-size: 1rem; margin: 0; }
+    .card-sub { color: var(--ink-muted); font-size: 0.85rem; }
+    .card-price { margin-top: auto; padding-top: 8px; font-weight: 600; color: var(--accent); }
+
+    .card-actions { display: flex; border-top: 1px solid var(--border); }
+    .card-actions button { flex: 1; border: none; border-right: 1px solid var(--border); padding: 8px; font-size: 0.82rem; }
+    .card-actions button:last-child { border-right: none; }
+
+    .list-row {
+      display: grid;
+      grid-template-columns: 72px 1fr auto auto;
+      gap: 14px;
+      align-items: center;
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .list-row img { width: 72px; height: 54px; object-fit: cover; border: 1px solid var(--border); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(44, 34, 30, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-panel {
+      width: min(560px, 100%);
+      max-height: 90vh;
+      overflow: auto;
+      border: 1px solid var(--accent);
+      background: var(--bg-white);
+    }
+
+    .dlg-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 20px;
+      background: var(--bg-cream);
+      border-bottom: 1px solid var(--border);
+    }
+    .dlg-body { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+    label { display: flex; flex-direction: column; gap: 5px; font-size: 0.88rem; color: var(--accent); }
+    input, select, textarea { border: 1px solid var(--border); padding: 9px 10px; background: var(--bg-white); }
+
+    .mode-switch { display: flex; gap: 6px; }
+    .mode-switch button.active { background: var(--accent); color: #FFF; }
+
+    .preview-box { border: 1px solid var(--border); background: var(--bg-cream); padding: 10px; text-align: center; }
+    .preview-box img { max-height: 220px; max-width: 100%; object-fit: contain; }
+
+    .dlg-foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-cream);
+    }
+
+    .empty {
+      padding: 40px 20px;
+      text-align: center;
+      border: 1px dashed var(--border);
+      color: var(--ink-muted);
+      background: var(--bg-cream);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap topbar">
+      <div>
+        <h1 class="serif">委託畫冊與帳目</h1>
+        <p class="subtitle">Commission Archive — 分組總額統計、自動壓縮上傳與圖片連結預覽</p>
+      </div>
+      <div class="actions">
+        <button type="button" class="primary" id="btnOpenAdd">+ 新增委託</button>
+        <button type="button" id="btnAddGroup">+ 新增分組</button>
+        <button type="button" class="ghost" id="btnExportCsv">匯出 CSV</button>
+        <button type="button" class="ghost" id="btnExportJson">備份 JSON</button>
+        <button type="button" class="ghost" id="btnImportJson">匯入 JSON</button>
+        <input type="file" id="importFile" accept="application/json" hidden />
+      </div>
+    </div>
+  </header>
+
+  <div class="status-bar" id="statusBar">儲存狀態：初始化中…</div>
+
+  <section class="stats">
+    <div class="stat">
+      <div class="stat-label">目前檢視總金額</div>
+      <div class="stat-value" id="statTotal">NT$ 0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">委託張數</div>
+      <div class="stat-value" id="statCount">0 張</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">分組數量</div>
+      <div class="stat-value" id="statGroups">0 組</div>
+    </div>
+  </section>
+
+  <div class="toolbar">
+    <div class="tabs" id="groupTabs"></div>
+    <div class="controls">
+      <input type="search" id="searchInput" placeholder="搜尋標題、繪師、備註…" />
+      <select id="viewMode">
+        <option value="grid-grouped">畫冊（依分組）</option>
+        <option value="grid-flat">畫冊（全部平鋪）</option>
+        <option value="list">書單列表</option>
+      </select>
+    </div>
+  </div>
+
+  <main>
+    <div class="wrap" id="contentArea"></div>
+  </main>
+
+  <div class="modal-backdrop" id="itemModal" aria-hidden="true">
+    <div class="modal-panel">
+      <form id="itemForm">
+        <div class="dlg-head">
+          <strong class="serif" id="dlgTitle">新增委託紀錄</strong>
+          <button type="button" class="ghost" id="btnCloseDlg">✕</button>
+        </div>
+        <div class="dlg-body">
+          <input type="hidden" id="editId" />
+          <label>
+            委託標題
+            <input type="text" id="titleInput" required placeholder="例如：雙人 café 互動插圖" />
+          </label>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <label>
+              分組
+              <select id="groupSelect"></select>
+            </label>
+            <label>
+              金額（TWD）
+              <input type="number" id="amountInput" min="0" step="1" required value="0" />
+            </label>
+          </div>
+          <label>
+            繪師 / 委託對象
+            <input type="text" id="artistInput" placeholder="例如：○○老師" />
+          </label>
+
+          <div>
+            <div style="font-size:0.88rem; color:var(--accent); margin-bottom:6px;">圖片來源</div>
+            <div class="mode-switch">
+              <button type="button" id="modeUpload" class="active">上傳圖片（自動壓縮）</button>
+              <button type="button" id="modeUrl">貼上圖片連結</button>
+            </div>
+          </div>
+
+          <div id="uploadPanel">
+            <label>
+              選擇圖片
+              <input type="file" id="fileInput" accept="image/*" />
+            </label>
+            <label>
+              壓縮強度
+              <select id="compressPreset">
+                <option value="1200:0.75">標準壓縮（最長邊 1200px / 省空間）</option>
+                <option value="1600:0.85">高畫質（最長邊 1600px / 較細緻）</option>
+              </select>
+            </label>
+            <div id="sizeInfo" class="card-sub"></div>
+          </div>
+
+          <div id="urlPanel" hidden>
+            <label>
+              圖片網址（支援直連或 Google 雲端硬碟分享連結）
+              <input type="url" id="urlInput" placeholder="https://drive.google.com/file/d/.../view" />
+            </label>
+          </div>
+
+          <div class="preview-box">
+            <img id="previewImg" alt="預覽圖" src="" style="display:none;" />
+            <div id="previewEmpty" class="card-sub">尚未選擇圖片或連結</div>
+          </div>
+
+          <label>
+            備註
+            <textarea id="noteInput" rows="2" placeholder="日期、用途、特典說明…"></textarea>
+          </label>
+        </div>
+        <div class="dlg-foot">
+          <button type="button" class="ghost" id="btnCancelDlg">取消</button>
+          <button type="submit" class="primary">儲存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="lightboxModal" aria-hidden="true">
+    <div class="modal-panel">
+      <div class="dlg-head">
+        <strong class="serif" id="lbTitle"></strong>
+        <button type="button" class="ghost" id="btnCloseLb">✕</button>
+      </div>
+      <div class="dlg-body" style="text-align:center;">
+        <img id="lbImg" style="max-width:100%; max-height:65vh; object-fit:contain; margin:0 auto;" alt="" />
+        <div id="lbMeta" class="card-sub"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DB_NAME = 'commission_archive_db';
+    const STORE_NAME = 'commissions';
+    const META_KEY = 'commission_groups_v1';
+    const FALLBACK_KEY = 'commission_items_fallback_v1';
+    const DEFAULT_GROUPS = ['頭像 / Q版', '半身 / 插圖', '雙人互動'];
+
+    let db = null;
+    let useFallbackStorage = false;
+    let groups = loadGroups();
+    let items = [];
+    let activeGroup = 'ALL';
+    let currentImageData = '';
+    let imageMode = 'upload';
+
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    const fmtMoney = (n) => 'NT$ ' + Number(n || 0).toLocaleString('zh-Hant-TW');
+    const makeId = () => (crypto && crypto.randomUUID) ? crypto.randomUUID() : ('id-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8));
+    const setStatus = (msg) => { document.getElementById('statusBar').textContent = '儲存狀態：' + msg; };
+
+    function loadGroups() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(META_KEY) || 'null');
+        return Array.isArray(raw) && raw.length ? raw : [...DEFAULT_GROUPS];
+      } catch {
+        return [...DEFAULT_GROUPS];
+      }
+    }
+
+    function saveGroups() {
+      try { localStorage.setItem(META_KEY, JSON.stringify(groups)); } catch {}
+    }
+
+    function openDB() {
+      return new Promise((resolve) => {
+        if (!('indexedDB' in window)) {
+          useFallbackStorage = true;
+          resolve(null);
+          return;
+        }
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const d = req.result;
+          if (!d.objectStoreNames.contains(STORE_NAME)) {
+            d.createObjectStore(STORE_NAME, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => { db = req.result; resolve(db); };
+        req.onerror = () => { useFallbackStorage = true; resolve(null); };
+      });
+    }
+
+    function readFallback() {
+      try { return JSON.parse(localStorage.getItem(FALLBACK_KEY) || '[]'); } catch { return []; }
+    }
+
+    function writeFallback(list) {
+      localStorage.setItem(FALLBACK_KEY, JSON.stringify(list));
+    }
+
+    async function getAllItems() {
+      if (useFallbackStorage || !db) return readFallback();
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const req = tx.objectStore(STORE_NAME).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => { useFallbackStorage = true; resolve(readFallback()); };
+        } catch {
+          useFallbackStorage = true;
+          resolve(readFallback());
+        }
+      });
+    }
+
+    async function putItem(item) {
+      if (useFallbackStorage || !db) {
+        const list = readFallback().filter((x) => x.id !== item.id);
+        list.push(item);
+        writeFallback(list);
+        return;
+      }
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(item);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function deleteItem(id) {
+      if (useFallbackStorage || !db) {
+        writeFallback(readFallback().filter((x) => x.id !== id));
+        return;
+      }
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).delete(id);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    function normalizeImageUrl(url) {
+      const trimmed = (url || '').trim();
+      if (!trimmed) return '';
+      const m = trimmed.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+      if (m && m[1]) return `https://drive.google.com/uc?export=view&id=${m[1]}`;
+      return trimmed;
+    }
+
+    function compressImage(file, maxSide, quality) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxSide || height > maxSide) {
+              if (width >= height) {
+                height = Math.round((height * maxSide) / width);
+                width = maxSide;
+              } else {
+                width = Math.round((width * maxSide) / height);
+                height = maxSide;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+            const dataUrl = canvas.toDataURL('image/jpeg', quality);
+            resolve({ dataUrl, approxBytes: Math.round((dataUrl.length * 3) / 4) });
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    const formatKB = (bytes) => (bytes / 1024).toFixed(0) + ' KB';
+
+    function getFilteredItems() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      return items.filter((it) => {
+        const matchGroup = activeGroup === 'ALL' || it.group === activeGroup;
+        const text = `${it.title || ''} ${it.artist || ''} ${it.note || ''} ${it.group || ''}`.toLowerCase();
+        return matchGroup && (!q || text.includes(q));
+      });
+    }
+
+    function renderTabs() {
+      const tabs = document.getElementById('groupTabs');
+      const all = ['ALL', ...groups];
+      tabs.innerHTML = all.map((g) => {
+        const label = g === 'ALL' ? '全部' : g;
+        return `<button type="button" class="tab ${activeGroup === g ? 'active' : ''}" data-group="${esc(g)}">${esc(label)}</button>`;
+      }).join('');
+      tabs.querySelectorAll('.tab').forEach((btn) => {
+        btn.onclick = () => { activeGroup = btn.dataset.group; render(); };
+      });
+    }
+
+    function renderStats(filtered) {
+      const total = filtered.reduce((sum, it) => sum + Number(it.amount || 0), 0);
+      document.getElementById('statTotal').textContent = fmtMoney(total);
+      document.getElementById('statCount').textContent = `${filtered.length} 張`;
+      document.getElementById('statGroups').textContent = `${groups.length} 組`;
+    }
+
+    function cardHtml(it) {
+      const src = it.image || '';
+      return `
+        <article class="card">
+          <div class="thumb-wrap" data-lb="${esc(it.id)}">
+            ${src ? `<img src="${esc(src)}" alt="${esc(it.title)}" loading="lazy" />` : `<span class="card-sub">無圖片</span>`}
+          </div>
+          <div class="card-body">
+            <h3 class="card-title serif">${esc(it.title)}</h3>
+            <div class="card-sub">${esc(it.group || '未分組')}${it.artist ? ` · ${esc(it.artist)}` : ''}</div>
+            ${it.note ? `<div class="card-sub">${esc(it.note)}</div>` : ''}
+            <div class="card-price">${fmtMoney(it.amount)}</div>
+          </div>
+          <div class="card-actions">
+            <button type="button" data-edit="${esc(it.id)}">編輯</button>
+            <button type="button" data-del="${esc(it.id)}">刪除</button>
+          </div>
+        </article>
+      `;
+    }
+
+    function render() {
+      renderTabs();
+      const filtered = getFilteredItems();
+      renderStats(filtered);
+      const mode = document.getElementById('viewMode').value;
+      const area = document.getElementById('contentArea');
+
+      if (!filtered.length) {
+        area.innerHTML = `<div class="empty">目前沒有符合的委託紀錄，按右上角「+ 新增委託」開始建立你的畫冊。</div>`;
+        return;
+      }
+
+      if (mode === 'list') {
+        area.innerHTML = filtered.map((it) => `
+          <div class="list-row">
+            ${it.image ? `<img src="${esc(it.image)}" alt="${esc(it.title)}" />` : `<div style="width:72px;height:54px;background:var(--bg-cream);border:1px solid var(--border);"></div>`}
+            <div>
+              <strong class="serif">${esc(it.title)}</strong>
+              <div class="card-sub">${esc(it.group || '未分組')}${it.artist ? ` · ${esc(it.artist)}` : ''}</div>
+            </div>
+            <strong>${fmtMoney(it.amount)}</strong>
+            <div class="actions">
+              <button type="button" data-edit="${esc(it.id)}">編輯</button>
+              <button type="button" data-del="${esc(it.id)}">刪除</button>
+            </div>
+          </div>
+        `).join('');
+      } else if (mode === 'grid-flat') {
+        area.innerHTML = `<div class="grid">${filtered.map(cardHtml).join('')}</div>`;
+      } else {
+        const targetGroups = activeGroup === 'ALL' ? groups : [activeGroup];
+        area.innerHTML = targetGroups.map((g) => {
+          const groupItems = filtered.filter((it) => it.group === g);
+          const subtotal = groupItems.reduce((s, it) => s + Number(it.amount || 0), 0);
+          return `
+            <section class="group-section">
+              <div class="group-head">
+                <h2 class="group-title serif">${esc(g)}</h2>
+                <div class="group-meta">${groupItems.length} 張 · 小計 <strong>${fmtMoney(subtotal)}</strong></div>
+              </div>
+              ${groupItems.length ? `<div class="grid">${groupItems.map(cardHtml).join('')}</div>` : `<div class="empty">此分組尚無紀錄</div>`}
+            </section>
+          `;
+        }).join('');
+      }
+
+      area.querySelectorAll('[data-edit]').forEach((b) => {
+        b.onclick = () => openModal(items.find((x) => x.id === b.dataset.edit));
+      });
+      area.querySelectorAll('[data-del]').forEach((b) => {
+        b.onclick = async () => {
+          if (!confirm('確定要刪除這筆委託紀錄嗎？')) return;
+          await deleteItem(b.dataset.del);
+          items = await getAllItems();
+          render();
+        };
+      });
+      area.querySelectorAll('[data-lb]').forEach((el) => {
+        el.onclick = () => {
+          const it = items.find((x) => x.id === el.dataset.lb);
+          if (!it || !it.image) return;
+          document.getElementById('lbTitle').textContent = it.title;
+          document.getElementById('lbImg').src = it.image;
+          document.getElementById('lbMeta').textContent = `${it.group} · ${fmtMoney(it.amount)}${it.artist ? ` · ${it.artist}` : ''}`;
+          document.getElementById('lightboxModal').classList.add('open');
+        };
+      });
+    }
+
+    function setPreview(src) {
+      const img = document.getElementById('previewImg');
+      const empty = document.getElementById('previewEmpty');
+      if (src) {
+        img.src = src;
+        img.style.display = 'inline-block';
+        empty.style.display = 'none';
+      } else {
+        img.src = '';
+        img.style.display = 'none';
+        empty.style.display = 'block';
+      }
+    }
+
+    function setImageMode(mode) {
+      imageMode = mode;
+      document.getElementById('modeUpload').classList.toggle('active', mode === 'upload');
+      document.getElementById('modeUrl').classList.toggle('active', mode === 'url');
+      document.getElementById('uploadPanel').hidden = mode !== 'upload';
+      document.getElementById('urlPanel').hidden = mode !== 'url';
+    }
+
+    function openModal(existing = null) {
+      const select = document.getElementById('groupSelect');
+      select.innerHTML = groups.map((g) => `<option value="${esc(g)}">${esc(g)}</option>`).join('');
+      document.getElementById('dlgTitle').textContent = existing ? '編輯委託紀錄' : '新增委託紀錄';
+      document.getElementById('editId').value = existing ? existing.id : '';
+      document.getElementById('titleInput').value = existing ? existing.title : '';
+      select.value = existing ? existing.group : (activeGroup !== 'ALL' ? activeGroup : groups[0]);
+      document.getElementById('amountInput').value = existing ? existing.amount : 0;
+      document.getElementById('artistInput').value = existing ? (existing.artist || '') : '';
+      document.getElementById('noteInput').value = existing ? (existing.note || '') : '';
+      document.getElementById('fileInput').value = '';
+      document.getElementById('sizeInfo').textContent = '';
+
+      const isUrl = existing && existing.image && /^https?:\/\//i.test(existing.image);
+      setImageMode(isUrl ? 'url' : 'upload');
+      document.getElementById('urlInput').value = isUrl ? existing.image : '';
+      currentImageData = existing ? (existing.image || '') : '';
+      setPreview(currentImageData);
+      document.getElementById('itemModal').classList.add('open');
+    }
+
+    const closeModals = () => {
+      document.getElementById('itemModal').classList.remove('open');
+      document.getElementById('lightboxModal').classList.remove('open');
+    };
+
+    document.getElementById('btnOpenAdd').onclick = () => openModal();
+    document.getElementById('btnCloseDlg').onclick = closeModals;
+    document.getElementById('btnCancelDlg').onclick = closeModals;
+    document.getElementById('btnCloseLb').onclick = closeModals;
+
+    document.getElementById('modeUpload').onclick = () => setImageMode('upload');
+    document.getElementById('modeUrl').onclick = () => {
+      setImageMode('url');
+      setPreview(normalizeImageUrl(document.getElementById('urlInput').value));
+    };
+
+    document.getElementById('urlInput').oninput = (e) => {
+      const norm = normalizeImageUrl(e.target.value);
+      currentImageData = norm;
+      setPreview(norm);
+    };
+
+    async function handleFileCompress() {
+      const file = document.getElementById('fileInput').files[0];
+      if (!file) return;
+      try {
+        const [maxSide, quality] = document.getElementById('compressPreset').value.split(':').map(Number);
+        const { dataUrl, approxBytes } = await compressImage(file, maxSide, quality);
+        currentImageData = dataUrl;
+        document.getElementById('sizeInfo').textContent = `原檔約 ${formatKB(file.size)} → 壓縮後約 ${formatKB(approxBytes)}`;
+        setPreview(dataUrl);
+      } catch (err) {
+        alert('圖片處理失敗：' + (err?.message || err));
+      }
+    }
+
+    document.getElementById('fileInput').onchange = handleFileCompress;
+    document.getElementById('compressPreset').onchange = handleFileCompress;
+
+    document.getElementById('itemForm').onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        const id = document.getElementById('editId').value || makeId();
+        const image = imageMode === 'url'
+          ? normalizeImageUrl(document.getElementById('urlInput').value)
+          : currentImageData;
+
+        await putItem({
+          id,
+          title: document.getElementById('titleInput').value.trim(),
+          group: document.getElementById('groupSelect').value,
+          amount: Number(document.getElementById('amountInput').value || 0),
+          artist: document.getElementById('artistInput').value.trim(),
+          note: document.getElementById('noteInput').value.trim(),
+          image,
+          updatedAt: Date.now()
+        });
+        items = await getAllItems();
+        closeModals();
+        render();
+      } catch (err) {
+        alert('儲存失敗（可能是容量不足或瀏覽器限制）：' + (err?.message || err));
+      }
+    };
+
+    document.getElementById('btnAddGroup').onclick = () => {
+      const name = prompt('請輸入新分組名稱：');
+      if (!name) return;
+      const trimmed = name.trim();
+      if (!trimmed || groups.includes(trimmed)) return;
+      groups.push(trimmed);
+      saveGroups();
+      render();
+    };
+
+    document.getElementById('searchInput').oninput = render;
+    document.getElementById('viewMode').onchange = render;
+
+    function downloadFile(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    document.getElementById('btnExportJson').onclick = () => {
+      downloadFile(JSON.stringify({ groups, items }, null, 2), `commission-archive-${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
+    };
+
+    document.getElementById('btnImportJson').onclick = () => document.getElementById('importFile').click();
+    document.getElementById('importFile').onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (Array.isArray(data.groups)) {
+          groups = Array.from(new Set([...groups, ...data.groups]));
+          saveGroups();
+        }
+        if (Array.isArray(data.items)) {
+          for (const it of data.items) await putItem(it);
+          items = await getAllItems();
+        }
+        render();
+        alert('匯入完成');
+      } catch (err) {
+        alert('匯入失敗：' + (err?.message || err));
+      }
+    };
+
+    document.getElementById('btnExportCsv').onclick = () => {
+      const rows = [['分組', '標題', '繪師', '金額', '備註', '圖片來源']];
+      items.forEach((it) => {
+        const src = it.image && it.image.startsWith('data:') ? '[本機壓縮圖]' : (it.image || '');
+        rows.push([it.group, it.title, it.artist || '', it.amount || 0, it.note || '', src]);
+      });
+      const csv = '\uFEFF' + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+      downloadFile(csv, `commission-archive-${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv;charset=utf-8;');
+    };
+
+    (async () => {
+      await openDB();
+      items = await getAllItems();
+      setStatus(useFallbackStorage ? '本機備援模式（localStorage）' : '本機資料庫就緒（IndexedDB）');
+      render();
+    })();
+  </script>
+</body>
+</html>
