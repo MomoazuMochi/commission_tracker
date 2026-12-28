@@ -16,6 +16,7 @@
       --ink-muted: #7A6B60;
       --accent: #4A3728;
       --border: #DED6C8;
+      --danger: #8A3B2E;
     }
 
     * { box-sizing: border-box; border-radius: 0 !important; }
@@ -65,6 +66,7 @@
     button:hover { background: var(--bg-cream-deep); }
     button.primary { background: var(--accent); color: #FFFFFF; }
     button.ghost { border-color: var(--border); color: var(--ink-muted); }
+    button.danger { border-color: var(--danger); color: var(--danger); }
 
     .status-bar {
       background: var(--bg-cream-deep);
@@ -196,6 +198,15 @@
       background: var(--bg-cream);
     }
 
+    .group-manage-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto auto;
+      gap: 8px;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
     .empty {
       padding: 40px 20px;
       text-align: center;
@@ -210,11 +221,11 @@
     <div class="wrap topbar">
       <div>
         <h1 class="serif">委託畫冊與帳目</h1>
-        <p class="subtitle">Commission Archive — 分組總額統計、自動壓縮上傳與圖片連結預覽</p>
+        <p class="subtitle">Commission Archive — 分組總額統計、分類管理、自動壓縮上傳與圖片連結預覽</p>
       </div>
       <div class="actions">
         <button type="button" class="primary" id="btnOpenAdd">+ 新增委託</button>
-        <button type="button" id="btnAddGroup">+ 新增分組</button>
+        <button type="button" id="btnManageGroups">管理分類</button>
         <button type="button" class="ghost" id="btnExportCsv">匯出 CSV</button>
         <button type="button" class="ghost" id="btnExportJson">備份 JSON</button>
         <button type="button" class="ghost" id="btnImportJson">匯入 JSON</button>
@@ -256,6 +267,7 @@
     <div class="wrap" id="contentArea"></div>
   </main>
 
+  <!-- 新增／編輯委託視窗 -->
   <div class="modal-backdrop" id="itemModal" aria-hidden="true">
     <div class="modal-panel">
       <form id="itemForm">
@@ -332,6 +344,28 @@
     </div>
   </div>
 
+  <!-- 管理分類視窗 -->
+  <div class="modal-backdrop" id="groupModal" aria-hidden="true">
+    <div class="modal-panel">
+      <div class="dlg-head">
+        <strong class="serif">管理分類</strong>
+        <button type="button" class="ghost" id="btnCloseGroupModal">✕</button>
+      </div>
+      <div class="dlg-body">
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="newGroupName" placeholder="輸入新分類名稱…" style="flex:1;" />
+          <button type="button" class="primary" id="btnCreateGroup">+ 新增</button>
+        </div>
+        <div class="card-sub">重新命名分類會自動同步更新該分類底下的所有舊委託紀錄；刪除分類時可指定將既有紀錄移至其他分類。</div>
+        <div id="groupManageList"></div>
+      </div>
+      <div class="dlg-foot">
+        <button type="button" id="btnDoneGroupModal">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 燈箱視窗 -->
   <div class="modal-backdrop" id="lightboxModal" aria-hidden="true">
     <div class="modal-panel">
       <div class="dlg-head">
@@ -607,6 +641,85 @@
       });
     }
 
+    function renderGroupManager() {
+      const box = document.getElementById('groupManageList');
+      if (!groups.length) {
+        box.innerHTML = `<div class="empty">目前沒有分類，請先新增。</div>`;
+        return;
+      }
+      box.innerHTML = groups.map((g, idx) => {
+        const count = items.filter((it) => it.group === g).length;
+        return `
+          <div class="group-manage-row">
+            <input type="text" value="${esc(g)}" data-rename-input="${idx}" />
+            <span class="card-sub">${count} 張</span>
+            <button type="button" data-rename-save="${idx}">重新命名</button>
+            <button type="button" class="danger" data-group-del="${idx}">刪除</button>
+          </div>
+        `;
+      }).join('');
+
+      box.querySelectorAll('[data-rename-save]').forEach((btn) => {
+        btn.onclick = async () => {
+          const idx = Number(btn.dataset.renameSave);
+          const oldName = groups[idx];
+          const newName = box.querySelector(`[data-rename-input="${idx}"]`).value.trim();
+          if (!newName || newName === oldName) return;
+          if (groups.includes(newName)) {
+            alert('已經有同名分類了，請換一個名稱。');
+            return;
+          }
+          groups[idx] = newName;
+          saveGroups();
+          for (const it of items) {
+            if (it.group === oldName) {
+              it.group = newName;
+              await putItem(it);
+            }
+          }
+          if (activeGroup === oldName) activeGroup = newName;
+          items = await getAllItems();
+          renderGroupManager();
+          render();
+        };
+      });
+
+      box.querySelectorAll('[data-group-del]').forEach((btn) => {
+        btn.onclick = async () => {
+          const idx = Number(btn.dataset.groupDel);
+          const target = groups[idx];
+          if (groups.length <= 1) {
+            alert('至少需要保留一個分類。');
+            return;
+          }
+          const affected = items.filter((it) => it.group === target);
+          const remaining = groups.filter((_, i) => i !== idx);
+          if (affected.length > 0) {
+            const fallback = remaining[0];
+            const moveTo = prompt(`「${target}」內還有 ${affected.length} 筆委託紀錄。\n請輸入要移轉過去的分類名稱（留空將移至「${fallback}」）：`, fallback);
+            if (moveTo === null) return;
+            const dest = moveTo.trim() || fallback;
+            if (!remaining.includes(dest)) {
+              alert('找不到該目標分類，請確認名稱。');
+              return;
+            }
+            for (const it of affected) {
+              it.group = dest;
+              await putItem(it);
+            }
+          } else {
+            if (!confirm(`確定要刪除空白分類「${target}」嗎？`)) return;
+          }
+          groups = remaining;
+          saveGroups();
+          if (activeGroup === target) activeGroup = 'ALL';
+          items = await getAllItems();
+          renderGroupManager();
+          render();
+        };
+      });
+    }
+
     function setPreview(src) {
       const img = document.getElementById('previewImg');
       const empty = document.getElementById('previewEmpty');
@@ -635,7 +748,7 @@
       document.getElementById('dlgTitle').textContent = existing ? '編輯委託紀錄' : '新增委託紀錄';
       document.getElementById('editId').value = existing ? existing.id : '';
       document.getElementById('titleInput').value = existing ? existing.title : '';
-      select.value = existing ? existing.group : (activeGroup !== 'ALL' ? activeGroup : groups[0]);
+      select.value = existing ? (groups.includes(existing.group) ? existing.group : groups[0]) : (activeGroup !== 'ALL' ? activeGroup : groups[0]);
       document.getElementById('amountInput').value = existing ? existing.amount : 0;
       document.getElementById('artistInput').value = existing ? (existing.artist || '') : '';
       document.getElementById('noteInput').value = existing ? (existing.note || '') : '';
@@ -652,13 +765,31 @@
 
     const closeModals = () => {
       document.getElementById('itemModal').classList.remove('open');
+      document.getElementById('groupModal').classList.remove('open');
       document.getElementById('lightboxModal').classList.remove('open');
     };
 
     document.getElementById('btnOpenAdd').onclick = () => openModal();
+    document.getElementById('btnManageGroups').onclick = () => {
+      renderGroupManager();
+      document.getElementById('groupModal').classList.add('open');
+    };
+    document.getElementById('btnCloseGroupModal').onclick = closeModals;
+    document.getElementById('btnDoneGroupModal').onclick = closeModals;
     document.getElementById('btnCloseDlg').onclick = closeModals;
     document.getElementById('btnCancelDlg').onclick = closeModals;
     document.getElementById('btnCloseLb').onclick = closeModals;
+
+    document.getElementById('btnCreateGroup').onclick = () => {
+      const input = document.getElementById('newGroupName');
+      const name = input.value.trim();
+      if (!name || groups.includes(name)) return;
+      groups.push(name);
+      saveGroups();
+      input.value = '';
+      renderGroupManager();
+      render();
+    };
 
     document.getElementById('modeUpload').onclick = () => setImageMode('upload');
     document.getElementById('modeUrl').onclick = () => {
@@ -713,16 +844,6 @@
       } catch (err) {
         alert('儲存失敗（可能是容量不足或瀏覽器限制）：' + (err?.message || err));
       }
-    };
-
-    document.getElementById('btnAddGroup').onclick = () => {
-      const name = prompt('請輸入新分組名稱：');
-      if (!name) return;
-      const trimmed = name.trim();
-      if (!trimmed || groups.includes(trimmed)) return;
-      groups.push(trimmed);
-      saveGroups();
-      render();
     };
 
     document.getElementById('searchInput').oninput = render;
